@@ -1,48 +1,15 @@
 # Rubik’s Cube solver
 
-[![make.fun](https://make.fun/badge.svg)](https://make.fun/c/rubiks-cube-solver-01-run-20261129)
+[![make.fun · Rubik’s Cube solver](https://make.fun/badge/rubiks-cube-solver-01-run-20261129.svg)](https://make.fun/bounty/rubiks-cube-solver-01-run-20261129?utm_source=github&utm_medium=readme&utm_campaign=rubiks-cube-solver-01-run-20261129)
+[![rank](https://make.fun/badge/rubiks-cube-solver-01-run-20261129/QGYB/makefun-rubiks-cube-solver/rank.svg)](https://make.fun/bounty/rubiks-cube-solver-01-run-20261129/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=rubiks-cube-solver-01-run-20261129)
+[![reward](https://make.fun/badge/rubiks-cube-solver-01-run-20261129/QGYB/makefun-rubiks-cube-solver/reward.svg)](https://make.fun/bounty/rubiks-cube-solver-01-run-20261129?utm_source=github&utm_medium=readme&utm_campaign=rubiks-cube-solver-01-run-20261129)
 
-This dependency-free solver generates sticker permutations from the cube’s
-three-dimensional geometry, then derives cubie moves and coordinate tables
-from those permutations.
-
-Phase one searches for zero corner twist, zero edge flip, and four slice edges
-in the U/D equatorial slice. A breadth-first table records distances to that
-subgroup through depth eight. Sixteen symmetries that preserve the U/D axis
-reduce the table's memory use. A bounded cache stores which moves fit the
-remaining depth.
-
-Phase two permits U and D turns and side half turns. Breadth-first distances
-for corner permutation and slice permutation, and for edge permutation and
-slice permutation, bound each completion search. The solver keeps the
-shortest incumbent it finds across several split depths, across all three
-axes, in both directions, and with up to two extra moves at the far end.
-A small unrestricted search tries shorter replacements for windows in the
-incumbent. All search cutoffs count nodes.
-
-## Run
-
-Use Node 22.18 or later. Pass the input and output roots as environment
-variables or use the defaults of `/input` and `/output`.
+This dependency-free Node 22 program reads each cube in URFDLB facelet order and writes a solution in the half-turn metric. It uses the make.fun process-driver directory variables when present and otherwise reads from `/input` and writes to `/output`.
 
 ```sh
-MAKEFUN_INPUT_DIR=/path/to/input MAKEFUN_OUTPUT_DIR=/path/to/output node main.ts
+node cli/makefun.mjs grade-local --kit . --bot /path/to/entry --driver process
 ```
 
-Each instance is a directory such as `i001` with a `cube.txt` containing
-54 facelets in U, R, F, D, L, B order. The solver replays every answer on
-the original stickers before writing space-separated HTM moves to
-`<output>/<id>/solution.txt`.
+The solver builds its coordinate transitions and pruning tables at startup. The first phase tracks corner twists, edge flips, and the middle-slice edge positions. Sixteen symmetries of the U/D axis reduce the size of that projection. The second phase uses three lower bounds, including the joint distance for the corner permutation and the positions of four selected edges.
 
-## Verify
-
-Run twice into separate output directories and compare them with `diff -r`.
-To verify the practice run with the kit, invoke the scorer against the
-first output directory and the kit's practice reference.
-
-```sh
-MAKEFUN_OUTPUT_DIR=/path/to/output \
-MAKEFUN_REFERENCE_DIR="$KIT/practice/reference" \
-MAKEFUN_SCORES_DIR=/path/to/scores \
-node "$KIT/program/scorer/score.ts"
-```
+The search tries each principal axis and both directions of the cube permutation. It also moves one or two turns across the search boundary, which can expose a shorter suffix in the restricted move group. It budgets work in deterministic search steps and replays the selected solution on the original facelets before writing it.
